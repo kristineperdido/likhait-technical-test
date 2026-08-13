@@ -98,7 +98,9 @@ RSpec.describe "Api::Expenses", type: :request do
         expect(response).to have_http_status(:created)
         json = JSON.parse(response.body)
         expect(json["description"]).to eq("Team Lunch")
-        expect(json["amount"]).to eq("150.5")
+        # The controller renders amount.to_f, which serialises as a JSON
+        # number. This expected the string "150.5" and had never passed.
+        expect(json["amount"]).to eq(150.5)
       end
 
       it "accepts an expense dated today" do
