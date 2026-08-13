@@ -3,6 +3,12 @@ require 'rails_helper'
 RSpec.describe Expense, type: :model do
   let!(:category) { Category.create!(name: "Food") }
 
+  describe "the factory" do
+    it "creates a valid expense" do
+      expect(create(:expense)).to be_persisted
+    end
+  end
+
   # These specs deliberately set created_at to something different from date.
   # The seed data always sets them to the same value, which is why the bug is
   # invisible when you click around the app.

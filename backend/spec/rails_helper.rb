@@ -62,6 +62,10 @@ RSpec.configure do |config|
   config.infer_spec_type_from_file_location!
 
   # Filter lines from Rails gems in backtraces.
+  # Lets specs call build and create directly instead of prefixing every call
+  # with FactoryBot. The gem is in the Gemfile but was never wired up.
+  config.include FactoryBot::Syntax::Methods
+
   config.filter_rails_from_backtrace!
   # arbitrary gems may also be filtered via:
   # config.filter_gems_from_backtrace("gem name")
