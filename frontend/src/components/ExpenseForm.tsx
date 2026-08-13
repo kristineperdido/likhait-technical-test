@@ -7,6 +7,8 @@ import { ExpenseFormData } from "../types";
 import { TextField, SelectBox, Button } from "../vibes";
 import { useExpenseForm } from "../hooks/useExpenseForm";
 import { useCategories } from "../hooks/useCategories";
+import { formatDate } from "../utils/expenseUtils";
+import { COLORS } from "../constants/colors";
 
 interface ExpenseFormProps {
   initialData?: Partial<ExpenseFormData>;
@@ -21,11 +23,27 @@ export function ExpenseForm({
   onCancel,
   submitLabel = "Add Expense",
 }: ExpenseFormProps) {
-  const { formData, errors, isSubmitting, handleChange, handleSubmit } =
-    useExpenseForm({
-      initialData,
-      onSubmit,
-    });
+  const {
+    formData,
+    errors,
+    submitError,
+    isSubmitting,
+    handleChange,
+    handleSubmit,
+  } = useExpenseForm({
+    initialData,
+    onSubmit,
+  });
+
+  // Stops the picker offering a future day. The check in the hook and the
+  // validation on the model still matter, since this only covers the picker.
+  //
+  // The form is marked noValidate because the browser runs its own checks
+  // first and refuses to submit, showing "Value must be <date> or earlier".
+  // That message cannot be changed and it stops our own validation from ever
+  // running. Everything the browser was checking is already checked in
+  // useExpenseForm, so nothing is lost by turning it off.
+  const today = formatDate(new Date());
 
   // The options used to come from a hardcoded array, which meant a category
   // added through the UI could never appear here.
@@ -47,13 +65,18 @@ export function ExpenseForm({
     marginTop: "0.5rem",
   };
 
+  const submitErrorStyle: React.CSSProperties = {
+    fontSize: "0.875rem",
+    color: COLORS.danger,
+  };
+
   const categoryOptions = categories.map((category) => ({
     value: category.name,
     label: category.name,
   }));
 
   return (
-    <form onSubmit={handleSubmit} style={formStyle}>
+    <form onSubmit={handleSubmit} style={formStyle} noValidate>
       <TextField
         label="Amount"
         type="number"
@@ -91,12 +114,15 @@ export function ExpenseForm({
       <TextField
         label="Date"
         type="date"
+        max={today}
         value={formData.date}
         onChange={(e) => handleChange("date", e.target.value)}
         error={errors.date}
         fullWidth
         required
       />
+
+      {submitError && <div style={submitErrorStyle}>{submitError}</div>}
 
       <div style={buttonGroupStyle}>
         <Button

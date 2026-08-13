@@ -20,6 +20,7 @@ export function useExpenseForm({ initialData, onSubmit }: UseExpenseFormProps) {
   });
 
   const [errors, setErrors] = useState<Partial<ExpenseFormData>>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleChange = (field: keyof ExpenseFormData, value: string) => {
@@ -47,6 +48,9 @@ export function useExpenseForm({ initialData, onSubmit }: UseExpenseFormProps) {
 
     if (!formData.date) {
       newErrors.date = "Date is required";
+    } else if (formData.date > formatDate(new Date())) {
+      // Both are YYYY-MM-DD, so comparing them as strings compares the dates.
+      newErrors.date = "Date cannot be in the future. You can only record an expense for today or earlier.";
     }
 
     setErrors(newErrors);
@@ -61,6 +65,7 @@ export function useExpenseForm({ initialData, onSubmit }: UseExpenseFormProps) {
     }
 
     setIsSubmitting(true);
+    setSubmitError(null);
     try {
       await onSubmit(formData);
       // Reset form on success
@@ -73,6 +78,11 @@ export function useExpenseForm({ initialData, onSubmit }: UseExpenseFormProps) {
       setErrors({});
     } catch (error) {
       console.error("Form submission error:", error);
+      // The server rejects future dates too, and the browser is not something
+      // the API can trust. Without this the form would just sit there.
+      setSubmitError(
+        error instanceof Error ? error.message : "Something went wrong.",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -91,6 +101,7 @@ export function useExpenseForm({ initialData, onSubmit }: UseExpenseFormProps) {
   return {
     formData,
     errors,
+    submitError,
     isSubmitting,
     handleChange,
     handleSubmit,
