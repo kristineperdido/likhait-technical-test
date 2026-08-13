@@ -52,7 +52,7 @@ RSpec.describe "Api::Expenses", type: :request do
     end
     let!(:dated_in_august) do
       Expense.create!(description: "August lunch recorded in March", amount: 20.00, category: food_category,
-                      date: Date.new(2026, 8, 15), created_at: Time.utc(2026, 3, 1, 12, 0, 0))
+                      date: Date.new(2026, 8, 1), created_at: Time.utc(2026, 3, 1, 12, 0, 0))
     end
 
     it "returns expenses dated in the requested month" do
@@ -99,6 +99,36 @@ RSpec.describe "Api::Expenses", type: :request do
         json = JSON.parse(response.body)
         expect(json["description"]).to eq("Team Lunch")
         expect(json["amount"]).to eq("150.5")
+      end
+
+      it "accepts an expense dated today" do
+        params = valid_params.deep_merge(expense: { date: Date.current })
+
+        expect {
+          post "/api/expenses", params: params, as: :json
+        }.to change(Expense, :count).by(1)
+
+        expect(response).to have_http_status(:created)
+      end
+    end
+
+    context "with a future date" do
+      it "rejects it and says why" do
+        params = {
+          expense: {
+            description: "Next week's lunch",
+            amount: 10.00,
+            category_id: food_category.id,
+            date: Date.current + 1
+          }
+        }
+
+        expect {
+          post "/api/expenses", params: params, as: :json
+        }.not_to change(Expense, :count)
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(JSON.parse(response.body)["errors"]).to include("Date cannot be in the future")
       end
     end
 
