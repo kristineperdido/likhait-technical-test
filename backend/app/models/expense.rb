@@ -1,6 +1,21 @@
 class Expense < ApplicationRecord
   belongs_to :category
 
+  validates :date, presence: true
+
+  # You cannot have spent money on a day that has not happened yet. The date
+  # picker also blocks this, but the browser is not something the API can rely
+  # on, so the rule has to live here as well.
+  #
+  # allow_nil is needed because a missing date is the presence check's job. The
+  # comparison would raise on nil rather than adding an error.
+  validates :date,
+            comparison: {
+              less_than_or_equal_to: ->(_expense) { Date.current },
+              message: "cannot be in the future"
+            },
+            allow_nil: true
+
   # Newest expense date first. created_at breaks the tie so that an expense
   # added today shows above others with the same date, which is what the list
   # is meant to do.

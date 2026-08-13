@@ -12,6 +12,30 @@ RSpec.describe Expense, type: :model do
   # These specs deliberately set created_at to something different from date.
   # The seed data always sets them to the same value, which is why the bug is
   # invisible when you click around the app.
+  describe "date" do
+    it "is required" do
+      expense = build(:expense, date: nil)
+
+      expect(expense).not_to be_valid
+      expect(expense.errors[:date]).to include("can't be blank")
+    end
+
+    it "allows today" do
+      expect(build(:expense, date: Date.current)).to be_valid
+    end
+
+    it "allows a date in the past" do
+      expect(build(:expense, date: Date.current - 1)).to be_valid
+    end
+
+    it "rejects a date in the future" do
+      expense = build(:expense, date: Date.current + 1)
+
+      expect(expense).not_to be_valid
+      expect(expense.errors[:date]).to include("cannot be in the future")
+    end
+  end
+
   describe ".recent_first" do
     it "orders by the expense date, not the date the row was created" do
       older_expense_added_today = Expense.create!(
@@ -71,7 +95,7 @@ RSpec.describe Expense, type: :model do
         description: "August lunch recorded in March",
         amount: 10.00,
         category: category,
-        date: Date.new(2026, 8, 15),
+        date: Date.new(2026, 8, 1),
         created_at: Time.utc(2026, 3, 1, 12, 0, 0)
       )
 

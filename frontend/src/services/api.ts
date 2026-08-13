@@ -104,7 +104,7 @@ export async function createExpense(data: ExpenseFormData): Promise<Expense> {
   });
 
   if (!response.ok) {
-    throw new Error("Failed to create expense");
+    throw new Error(await readErrorMessage(response));
   }
 
   return response.json();
