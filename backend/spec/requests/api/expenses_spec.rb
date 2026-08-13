@@ -16,12 +16,64 @@ RSpec.describe "Api::Expenses", type: :request do
       expect(json.length).to eq(2)
     end
 
-    it "returns expenses in descending order by created_at" do
+    # Renamed from "returns expenses in descending order by created_at". Both of
+    # these share a date, so what it actually checks is the tiebreaker.
+    it "returns the most recently added first when two expenses share a date" do
       get "/api/expenses"
 
       json = JSON.parse(response.body)
       expect(json.first["id"]).to eq(expense2.id)
       expect(json.last["id"]).to eq(expense1.id)
+    end
+  end
+
+  describe "GET /api/expenses ordering by expense date" do
+    let!(:older_expense_added_today) do
+      Expense.create!(description: "March lunch", amount: 10.00, category: food_category,
+                      date: Date.new(2026, 3, 1), created_at: Time.utc(2026, 8, 1, 12, 0, 0))
+    end
+    let!(:newer_expense_added_earlier) do
+      Expense.create!(description: "August lunch", amount: 20.00, category: food_category,
+                      date: Date.new(2026, 8, 1), created_at: Time.utc(2026, 3, 1, 12, 0, 0))
+    end
+
+    it "sorts by the expense date rather than when the row was created" do
+      get "/api/expenses"
+
+      json = JSON.parse(response.body)
+      expect(json.map { |e| e["id"] }).to eq([ newer_expense_added_earlier.id, older_expense_added_today.id ])
+    end
+  end
+
+  describe "GET /api/expenses filtered by month" do
+    let!(:dated_in_march) do
+      Expense.create!(description: "March lunch recorded in August", amount: 10.00, category: food_category,
+                      date: Date.new(2026, 3, 15), created_at: Time.utc(2026, 8, 1, 12, 0, 0))
+    end
+    let!(:dated_in_august) do
+      Expense.create!(description: "August lunch recorded in March", amount: 20.00, category: food_category,
+                      date: Date.new(2026, 8, 15), created_at: Time.utc(2026, 3, 1, 12, 0, 0))
+    end
+
+    it "returns expenses dated in the requested month" do
+      get "/api/expenses", params: { year: 2026, month: 3 }
+
+      json = JSON.parse(response.body)
+      expect(json.map { |e| e["id"] }).to eq([ dated_in_march.id ])
+    end
+
+    it "returns an error instead of crashing when the month is not a real month" do
+      get "/api/expenses", params: { year: 2026, month: 13 }
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(JSON.parse(response.body)["errors"]).to be_present
+    end
+
+    it "ignores the filter when only one of year and month is given" do
+      get "/api/expenses", params: { year: 2026 }
+
+      json = JSON.parse(response.body)
+      expect(json.length).to eq(2)
     end
   end
 
